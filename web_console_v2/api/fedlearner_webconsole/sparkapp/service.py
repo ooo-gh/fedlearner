@@ -126,7 +126,7 @@ class SparkAppService(object):
                     target_filesystem_path=sparkapp_path)
 
         config_dict = config.build_config(sparkapp_path)
-        logging.info(f'submit sparkapp, config: {config_dict}')
+        logging.info('submit sparkapp, config: %s', config_dict)
         resp = k8s_client.create_sparkapplication(config_dict)
         return SparkAppInfo.from_k8s_resp(resp)
 
