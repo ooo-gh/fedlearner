@@ -23,6 +23,7 @@ import (
 	"github.com/golang/protobuf/ptypes/empty"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 	"k8s.io/klog"
@@ -99,12 +100,16 @@ func (ph *PairHandler) ShutDown(ctx context.Context, request *pb.ShutDownRequest
 	return ph.handler.ShutdownHandler(ctx, name)
 }
 
-func ServeGrpc(host, port string, handler operator.AppEventHandler) {
+func ServeGrpc(host, port, certFile, keyFile string, handler operator.AppEventHandler) {
 	lis, err := net.Listen("tcp", fmt.Sprintf("%s:%s", host, port))
 	if err != nil {
 		klog.Fatalf("failed to listen: %v", err)
 	}
-	grpcServer := grpc.NewServer()
+	creds, err := credentials.NewServerTLSFromFile(certFile, keyFile)
+	if err != nil {
+		klog.Fatalf("failed to load TLS credentials: %v", err)
+	}
+	grpcServer := grpc.NewServer(grpc.Creds(creds))
 	pb.RegisterPairingServiceServer(grpcServer, &PairHandler{handler: handler})
 	reflection.Register(grpcServer)
 	if err := grpcServer.Serve(lis); err != nil {
