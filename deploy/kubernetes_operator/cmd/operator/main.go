@@ -69,6 +69,8 @@ type config struct {
 	leaderElectionRetryPeriod   time.Duration
 	grpcClientTimeout           time.Duration
 	ingressClassName            string
+	grpcServerCertFile          string
+	grpcServerKeyFile           string
 }
 
 func newConfig() *config {
@@ -115,6 +117,8 @@ func initFlags() *config {
 	fl.DurationVar(&config.leaderElectionRetryPeriod, "leader-election-retry-period", config.leaderElectionRetryPeriod, "Leader election retry period.")
 	fl.DurationVar(&config.grpcClientTimeout, "grpc-client-timeout", config.grpcClientTimeout, "GRPC Client timetout")
 	fl.StringVar(&config.ingressClassName, "ingress-class-name", config.ingressClassName, "Name of default ingress Class Name")
+	fl.StringVar(&config.grpcServerCertFile, "grpc-server-cert-file", config.grpcServerCertFile, "Path to the TLS certificate file for the gRPC server.")
+	fl.StringVar(&config.grpcServerKeyFile, "grpc-server-key-file", config.grpcServerKeyFile, "Path to the TLS key file for the gRPC server.")
 	klog.InitFlags(fl)
 	fl.Parse(os.Args[1:])
 	return config
@@ -263,7 +267,7 @@ func main() {
 
 	go func() {
 		klog.Infof("starting adapter listening %v", config.port)
-		server.ServeGrpc("0.0.0.0", config.port, appEventHandler)
+		server.ServeGrpc("0.0.0.0", config.port, config.grpcServerCertFile, config.grpcServerKeyFile, appEventHandler)
 	}()
 	go func() {
 		mux := http.NewServeMux()
